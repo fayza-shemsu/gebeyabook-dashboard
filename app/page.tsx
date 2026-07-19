@@ -1,65 +1,194 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useState, useRef } from "react";
+import { useRouter } from "next/navigation";
+
+export default function LoginPage() {
+  const [digits, setDigits] = useState(["", "", "", "", "", ""]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const router = useRouter();
+  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+
+  const code = digits.join("");
+
+  function handleDigitChange(index: number, value: string) {
+    const clean = value.replace(/\D/g, "");
+    if (!clean) {
+      const next = [...digits];
+      next[index] = "";
+      setDigits(next);
+      return;
+    }
+    const next = [...digits];
+    next[index] = clean[clean.length - 1];
+    setDigits(next);
+    if (index < 5) inputRefs.current[index + 1]?.focus();
+  }
+
+  function handleKeyDown(index: number, e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Backspace" && !digits[index] && index > 0) {
+      inputRefs.current[index - 1]?.focus();
+    }
+  }
+
+  function handlePaste(e: React.ClipboardEvent) {
+    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (pasted.length === 6) {
+      setDigits(pasted.split(""));
+      inputRefs.current[5]?.focus();
+    }
+    e.preventDefault();
+  }
+
+  async function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/verify-login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      if (!res.ok) {
+        setError("ኮዱ ልክ አይደለም ወይም ጊዜው አልፎበታል።");
+        setLoading(false);
+        return;
+      }
+      const data = await res.json();
+      localStorage.setItem("gebeyabook_token", data.token);
+      localStorage.setItem("gebeyabook_vendor_name", data.vendor_name || "");
+      router.push("/dashboard");
+    } catch {
+      setError("ግንኙነት ላይ ችግር ተፈጥሯል።");
+      setLoading(false);
+    }
+  }
+
+  const complete = code.length === 6;
+
+  const dust = [
+    { top: "18%", left: "12%", size: 5, delay: "0s" },
+    { top: "70%", left: "8%", size: 3, delay: "1.5s" },
+    { top: "25%", left: "88%", size: 4, delay: "0.8s" },
+    { top: "60%", left: "92%", size: 6, delay: "2.2s" },
+    { top: "85%", left: "50%", size: 3, delay: "3s" },
+    { top: "10%", left: "55%", size: 4, delay: "1s" },
+  ];
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <main className="min-h-screen flex items-center justify-center px-4 relative overflow-hidden">
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{ background: "radial-gradient(ellipse 700px 550px at 50% 42%, rgba(31,46,40,0.07), transparent 70%)" }}
+      />
+
+      {dust.map((p, i) => (
+        <div
+          key={i}
+          className="dust-particle absolute rounded-full pointer-events-none"
+          style={{
+            top: p.top, left: p.left, width: p.size, height: p.size,
+            background: "var(--gold)", opacity: 0.35,
+            animationDelay: p.delay,
+          }}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+      ))}
+
+      <div className="w-full max-w-sm relative card-entrance">
+        <div className="text-center mb-12">
+          <p className="font-amharic text-[11px] uppercase font-semibold" style={{ color: "var(--brick)", letterSpacing: "0.08em" }}>
+            ገበያ ደብተር
           </p>
+          <h1 className="font-amharic text-3xl mt-2 font-bold" style={{ color: "var(--ink)" }}>
+            የድምጽ ደብተር
+          </h1>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+
+        {/* Hanging price-tag shaped card */}
+        <div className="relative" style={{ paddingTop: "22px" }}>
+          {/* String */}
+          <svg
+            width="2" height="26"
+            className="absolute left-1/2"
+            style={{ top: "-4px", transform: "translateX(-50%)" }}
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            <line x1="1" y1="0" x2="1" y2="26" stroke="var(--ink)" strokeWidth="1.5" strokeDasharray="1 2" opacity="0.4" />
+          </svg>
+          {/* Hole */}
+          <div
+            className="absolute left-1/2 rounded-full z-10"
+            style={{
+              top: "16px", width: "14px", height: "14px", transform: "translateX(-50%)",
+              background: "var(--page-bg)",
+              boxShadow: "inset 0 2px 4px rgba(43,33,24,0.3)",
+            }}
+          />
+
+          <form
+            onSubmit={handleLogin}
+            className="bg-white relative"
+            style={{
+              boxShadow: "0 30px 60px -15px rgba(43,33,24,0.3), 0 8px 20px rgba(43,33,24,0.1)",
+              clipPath: "polygon(0 0, 88% 0, 100% 14%, 100% 100%, 0 100%)",
+              borderRadius: "4px 22px 18px 4px",
+            }}
           >
-            Documentation
-          </a>
+            <div className="h-1.5 w-full" style={{ background: "linear-gradient(90deg, var(--gold), var(--brick))" }} />
+
+            <div className="px-8 pt-9 pb-8">
+              <p className="font-amharic text-sm mb-7 text-center leading-relaxed" style={{ color: "rgba(43,33,24,0.55)" }}>
+                በቴሌግራም ቦት ላይ{" "}
+                <span className="font-ledger font-semibold" style={{ color: "var(--ink)" }}>/weblogin</span>{" "}
+                ብለው የተላከልዎትን ኮድ ያስገቡ
+              </p>
+
+              <div className="flex justify-center gap-2.5 mb-7" onPaste={handlePaste}>
+                {digits.map((d, i) => (
+                  <input
+                    key={i}
+                    ref={(el) => { inputRefs.current[i] = el; }}
+                    type="text"
+                    inputMode="numeric"
+                    value={d}
+                    onChange={(e) => handleDigitChange(i, e.target.value)}
+                    onKeyDown={(e) => handleKeyDown(i, e)}
+                    maxLength={1}
+                    className="font-ledger w-12 h-14 text-center text-2xl font-semibold rounded-xl outline-none border-2 transition-all duration-200 focus:scale-110 focus:shadow-lg"
+                    style={{
+                      borderColor: d ? "var(--gold)" : "rgba(43,33,24,0.15)",
+                      color: "var(--ink)",
+                      background: d ? "rgba(217,164,65,0.08)" : "var(--page-bg)",
+                      boxShadow: d ? "0 0 0 4px rgba(217,164,65,0.15)" : "none",
+                    }}
+                  />
+                ))}
+              </div>
+
+              {error && (
+                <p className="font-amharic text-sm mb-5 text-center" style={{ color: "var(--brick)" }}>{error}</p>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading || !complete}
+                className="font-amharic w-full rounded-xl py-3.5 font-semibold text-white transition-all duration-200 disabled:opacity-30 disabled:cursor-not-allowed hover:enabled:-translate-y-0.5 hover:enabled:shadow-xl active:enabled:translate-y-0"
+                style={{
+                  background: complete ? "var(--chalkboard)" : "rgba(43,33,24,0.3)",
+                  boxShadow: complete ? "0 8px 20px rgba(31,46,40,0.3)" : "none",
+                }}
+              >
+                {loading ? "..." : "ግባ"}
+              </button>
+            </div>
+          </form>
         </div>
-      </main>
-    </div>
+
+        <p className="font-amharic text-xs text-center mt-8" style={{ color: "rgba(43,33,24,0.35)" }}>
+          በድምጽ የሚሰራ የገበያ ሽያጭ መዝገብ
+        </p>
+      </div>
+    </main>
   );
 }
