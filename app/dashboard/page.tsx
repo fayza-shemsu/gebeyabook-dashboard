@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import WeekChart from "./WeekChart";
 
 type Transaction = {
   id: number;
@@ -111,7 +112,6 @@ export default function DashboardPage() {
 
         {error && <p className="font-amharic text-sm mb-4" style={{ color: "var(--brick)" }}>{error}</p>}
 
-        {/* Chalkboard hero */}
         <div className="chalkboard-card px-8 py-8 mb-7">
           <p className="font-amharic text-xs uppercase mb-2" style={{ color: "rgba(244,241,230,0.5)", letterSpacing: "0.06em" }}>
             የዛሬ ተጣራ ትርፍ
@@ -124,8 +124,7 @@ export default function DashboardPage() {
           </svg>
         </div>
 
-        {/* Tag-shaped sales/expense cards */}
-        <div className="grid grid-cols-2 gap-4 mb-8">
+        <div className="grid grid-cols-2 gap-4 mb-6">
           <div
             className="bg-white px-5 py-4 relative"
             style={{
@@ -160,7 +159,13 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Ledger list — torn receipt strip */}
+        <div className="mb-8">
+          <p className="font-amharic text-xs uppercase mb-3" style={{ color: "rgba(43,33,24,0.45)", letterSpacing: "0.06em" }}>
+            የ7 ቀን አዝማሚያ
+          </p>
+          <WeekChart />
+        </div>
+
         <div>
           <p className="font-amharic text-xs uppercase mb-3" style={{ color: "rgba(43,33,24,0.45)", letterSpacing: "0.06em" }}>
             የዛሬ ግብይቶች
